@@ -1,0 +1,161 @@
+🧠 Conceptual Flow: Weaviate + LangChain RAG Pipeline
+
+Weaviate is an open-source vector database that can run locally or in the cloud.
+It stores vectors (embeddings) and supports semantic search, hybrid search, and RAG use cases.
+
+🔹 Step 1: Load Data
+
+You start by loading your documents — PDFs, text files, JSONs, etc.
+
+from langchain.document_loaders import PyPDFDirectoryLoader
+
+loader = PyPDFDirectoryLoader("pdfs")
+data = loader.load()
+
+
+✅ Goal: Get your raw documents ready in memory.
+
+🔹 Step 2: Split Text into Chunks
+
+Long text isn’t ideal for embeddings, so we split documents into smaller overlapping chunks.
+
+from langchain.text_splitter import RecursiveCharacterTextSplitter
+
+splitter = RecursiveCharacterTextSplitter(chunk_size=500, chunk_overlap=50)
+chunks = splitter.split_documents(data)
+
+
+✅ Goal: Create smaller, semantically meaningful text units.
+
+🔹 Step 3: Create Embeddings
+
+Now, convert each chunk into a vector (numerical representation of meaning).
+
+You can use free models from Hugging Face (or OpenAI, Groq, etc.).
+
+from langchain_community.embeddings import HuggingFaceEmbeddings
+
+embedding_model = HuggingFaceEmbeddings(model_name="sentence-transformers/all-MiniLM-L6-v2")
+
+
+✅ Goal: Represent each chunk as a numerical vector.
+
+🔹 Step 4: Store Embeddings in Weaviate
+
+Use Weaviate to store all your vectors + metadata.
+Weaviate can run:
+
+Locally (using Docker)
+
+Or on Weaviate Cloud (WCS)
+
+Example setup:
+
+import weaviate
+from langchain.vectorstores import Weaviate
+
+client = weaviate.Client("http://localhost:8080")
+
+vector_store = Weaviate.from_texts(
+    texts=[chunk.page_content for chunk in chunks],
+    embedding=embedding_model,
+    client=client,
+    index_name="DocumentIndex"
+)
+
+
+✅ Goal: Store embeddings + text in Weaviate for fast retrieval.
+
+🔹 Step 5: User Query
+
+When the user asks a question, you embed that query using the same model.
+
+query = "What does YOLOv7 outperform?"
+
+
+✅ Goal: Represent user question as a vector.
+
+🔹 Step 6: Semantic Similarity Search in Weaviate
+
+Weaviate finds documents with the closest vector distance (semantic match).
+
+retriever = vector_store.as_retriever()
+relevant_docs = retriever.get_relevant_documents(query)
+
+
+✅ Goal: Retrieve the most relevant chunks from the vector database.
+
+🔹 Step 7: Pass to LLM (e.g., Groq, OpenAI, etc.)
+
+Send the retrieved context + query to a language model (LLM) to generate a final, contextual answer.
+
+from langchain_groq import ChatGroq
+from langchain.chains import RetrievalQA
+
+llm = ChatGroq(groq_api_key=GROQ_API_KEY, model="llama-3.1-8b-instant")
+
+qa = RetrievalQA.from_chain_type(llm=llm, retriever=retriever)
+result = qa.run(query)
+
+
+✅ Goal: Produce an accurate, context-rich response.
+
+🧩 Flowchart of Weaviate RAG Process
+                ┌──────────────────────────┐
+                │      Raw Documents       │
+                │ (PDFs, Text, CSV, etc.)  │
+                └────────────┬─────────────┘
+                             │
+                             ▼
+              ┌────────────────────────────┐
+              │ 1️⃣ Load Data              │
+              │ (PyPDFLoader, etc.)        │
+              └────────────┬───────────────┘
+                             │
+                             ▼
+              ┌────────────────────────────┐
+              │ 2️⃣ Split Text into Chunks │
+              │ (RecursiveTextSplitter)    │
+              └────────────┬───────────────┘
+                             │
+                             ▼
+              ┌────────────────────────────┐
+              │ 3️⃣ Create Embeddings      │
+              │ (HuggingFace, OpenAI, etc.)│
+              └────────────┬───────────────┘
+                             │
+                             ▼
+              ┌────────────────────────────┐
+              │ 4️⃣ Store in Weaviate DB   │
+              │ (Vector + Metadata)        │
+              └────────────┬───────────────┘
+                             │
+                             ▼
+              ┌────────────────────────────┐
+              │ 5️⃣ User Query Input       │
+              │ ("Explain YOLOv7")         │
+              └────────────┬───────────────┘
+                             │
+                             ▼
+              ┌────────────────────────────┐
+              │ 6️⃣ Embed Query + Search   │
+              │ (Semantic Similarity)      │
+              └────────────┬───────────────┘
+                             │
+                             ▼
+              ┌────────────────────────────┐
+              │ 7️⃣ Retrieve Top Matches   │
+              │ (Relevant Text Chunks)     │
+              └────────────┬───────────────┘
+                             │
+                             ▼
+              ┌────────────────────────────┐
+              │ 8️⃣ Send Context + Query   │
+              │ → LLM (Groq, etc.)         │
+              └────────────┬───────────────┘
+                             │
+                             ▼
+              ┌────────────────────────────┐
+              │ 9️⃣ LLM Generates Answer   │
+              │ (Context-aware Response)   │
+              └────────────────────────────┘

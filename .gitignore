@@ -1,0 +1,77 @@
+# ==============================
+# Python
+# ==============================
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+*.egg-info/
+*.egg
+build/
+dist/
+
+# ==============================
+# Environment & Secrets
+# ==============================
+.env
+*.env
+.env.local
+.env.*
+.venv/
+venv/
+myenv/
+.envrc
+
+# ==============================
+# FastAPI / Uvicorn
+# ==============================
+*.log
+*.pid
+
+# ==============================
+# Jupyter / Notebooks
+# ==============================
+.ipynb_checkpoints/
+*.ipynb
+
+# ==============================
+# IDE / Editors
+# ==============================
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+
+# ==============================
+# OS / Misc
+# ==============================
+.DS_Store
+Thumbs.db
+
+# ==============================
+# Cache / Dependencies
+# ==============================
+__pycache__/
+.cache/
+.mypy_cache/
+.pytest_cache/
+.coverage
+*.sqlite3
+
+# ==============================
+# LangChain / Chroma / Pinecone
+# ==============================
+chroma_db/
+chromadb/
+index/
+vectorstore/
+tmp/
+data/
+outputs/
+
+# ==============================
+# Other
+# ==============================
+*.bak
+*.swp
